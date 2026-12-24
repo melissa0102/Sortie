@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sortie entre potes</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --ink: #172a2a;
+      --muted: #556b6b;
+      --accent: #0f766e;
+      --accent-soft: #e6f4f1;
+      --coral: #e06d53;
+      --border: #d9e2e0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 24px;
+      box-shadow: 0 12px 30px rgba(23, 42, 42, 0.07);
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      line-height: 1.2;
+    }
+
+    p {
+      margin: 0 0 20px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .choice {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: 0.15s ease;
+    }
+
+    .choice input {
+      accent-color: var(--accent);
+      width: 18px;
+      height: 18px;
+      margin: 0;
+    }
+
+    .choice:has(input:checked) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .slot {
+      display: none;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .slot.open { display: grid; }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    input[type="date"],
+    input[type="time"] {
+      width: 100%;
+      padding: 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font: inherit;
+      color: var(--ink);
+    }
+
+    button {
+      width: 100%;
+      padding: 14px 18px;
+      border: 0;
+      border-radius: 14px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .submit {
+      background: var(--coral);
+      color: #fff;
+    }
+
+    .submit:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .done {
+      display: none;
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--accent-soft);
+      color: var(--ink);
+    }
+
+    .done.open { display: block; }
+
+    .copy {
+      margin-top: 10px;
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 14px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <span class="tag">Entre potes</span>
+    <h1>Tu veux qu’on se fasse une sortie ?</h1>
+    <p>Choisis une case, puis indique le jour et l’heure qui t’arrangent.</p>
+
+    <form id="inviteForm">
+      <div class="choices">
+        <label class="choice">
+          <input type="radio" name="reponse" value="Oui (option 1)" />
+          <span>Oui</span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="reponse" value="Oui (option 2)" />
+          <span>Oui</span>
+        </label>
+      </div>
+
+      <div class="slot" id="slotBox">
+        <div class="row">
+          <label>
+            Jour
+            <input type="date" id="jour" required />
+          </label>
+          <label>
+            Heure
+            <input type="time" id="heure" required />
+          </label>
+        </div>
+        <button type="submit" class="submit" id="submitBtn">Envoyer ma dispo</button>
+      </div>
+    </form>
+
+    <div class="done" id="doneBox">
+      <strong>La demande a été envoyée !</strong>
+      <p id="summary" style="margin: 6px 0 0; font-size: 14px;"></p>
+      <button type="button" class="copy" id="copyBtn">Copier le message</button>
+    </div>
+  </main>
+
+  <script>
+    // Remplace par ton adresse mail avant de publier
+    const ORGANIZER_EMAIL = "toure.melissa@icloud.com";
+
+    const form = document.getElementById("inviteForm");
+    const slotBox = document.getElementById("slotBox");
+    const doneBox = document.getElementById("doneBox");
+    const summary = document.getElementById("summary");
+    const copyBtn = document.getElementById("copyBtn");
+    const radios = form.querySelectorAll('input[name="reponse"]');
+
+    let lastMessage = "";
+
+    radios.forEach((radio) => {
+      radio.addEventListener("change", () => {
+        slotBox.classList.add("open");
+      });
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const selected = form.querySelector('input[name="reponse"]:checked');
+      const jour = document.getElementById("jour").value;
+      const heure = document.getElementById("heure").value;
+      if (!selected || !jour || !heure) return;
+
+      const sujet = "Sortie entre potes - dispo";
+      lastMessage = `Salut ! Réponse : ${selected.value} — Jour : ${jour} à ${heure}`;
+
+      const mailto = `mailto:${encodeURIComponent(ORGANIZER_EMAIL)}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(lastMessage)}`;
+      window.location.href = mailto;
+
+      summary.textContent = `Récap : ${jour} à ${heure}. Si ta boîte mail ne s’ouvre pas, copie le message ci-dessous.`;
+      doneBox.classList.add("open");
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      if (!lastMessage) return;
+      try {
+        await navigator.clipboard.writeText(lastMessage);
+        copyBtn.textContent = "Copié !";
+      } catch {
+        copyBtn.textContent = "Sélection impossible";
+      }
+    });
+  </script>
+</body>
+</html>
